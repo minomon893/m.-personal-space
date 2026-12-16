@@ -1,19 +1,23 @@
+
 "use client";
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { notices } from "../data/notices";
 
 export default function HomePage() {
-  const [streakDays, setStreakDays] = useState(1);
   const [totalVisits, setTotalVisits] = useState(1);
   const [showInstallPrompt, setShowInstallPrompt] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   // ガイドのスライド番号 (0: テキスト, 1: 画像)
   const [currentSlide, setCurrentSlide] = useState(0);
-  
+
   // お知らせの未読状態管理ステート
   const [hasNewNotice, setHasNewNotice] = useState(false);
+
+  const pathname = usePathname();
 
   useEffect(() => {
     // --- 1. 日本時間の今日の日付 (YYYY-MM-DD) を取得 ---
@@ -33,48 +37,48 @@ export default function HomePage() {
       setShowInstallPrompt(true);
     }
 
-    // --- 2. 個人アクセスデータ（連続日数 & 通算訪問数）の記録処理 ---
+    // --- 2. 個人アクセスデータ（累計訪問数）の記録処理 ---
     const lastVisitDate = localStorage.getItem("user_last_visit_date");
-    const currentStreak = parseInt(localStorage.getItem("user_visit_streak") || "0", 10);
-    const currentTotal = parseInt(localStorage.getItem("user_total_visits") || "0", 10);
+    const currentTotal = parseInt(
+      localStorage.getItem("user_total_visits") || "0",
+      10
+    );
 
     if (!lastVisitDate) {
-      // 初回訪問時
-      setStreakDays(1);
-      setTotalVisits(1);
+      // 初回訪問時（既存の累計データがあれば引き継ぐ）
+      const initialTotal = currentTotal || 1;
+      setTotalVisits(initialTotal);
       localStorage.setItem("user_last_visit_date", today);
-      localStorage.setItem("user_visit_streak", "1");
-      localStorage.setItem("user_total_visits", "1");
+      localStorage.setItem("user_total_visits", initialTotal.toString());
     } else if (lastVisitDate !== today) {
-      // 日付が変わってからの訪問時
-      const lastDate = new Date(lastVisitDate);
-      const currentDate = new Date(today);
-      const diffTime = currentDate.getTime() - lastDate.getTime();
-      const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
-
-      let newStreak = 1;
-      if (diffDays === 1) {
-        // 昨日訪れていれば連続日数を+1
-        newStreak = currentStreak + 1;
-      } else {
-        // 2日以上あいていればリセットして1日目に
-        newStreak = 1;
-      }
-
+      // 前回訪問日から日数が空いていても累計回数を+1
       const newTotal = currentTotal + 1;
 
-      setStreakDays(newStreak);
       setTotalVisits(newTotal);
 
       localStorage.setItem("user_last_visit_date", today);
-      localStorage.setItem("user_visit_streak", newStreak.toString());
       localStorage.setItem("user_total_visits", newTotal.toString());
     } else {
       // 今日すでに訪問済みの場合（値を表示のみセット）
-      setStreakDays(currentStreak || 1);
       setTotalVisits(currentTotal || 1);
     }
   }, []);
+
+  // --- 3. お知らせの未読状態を確認 ---
+  // お知らせページから戻ってきたときにも自動で再確認する
+  useEffect(() => {
+    const checkNewNotices = () => {
+      const readNoticeIds = JSON.parse(
+        localStorage.getItem("metacog_read_notices") || "[]"
+      );
+
+      setHasNewNotice(
+        notices.some((notice) => !readNoticeIds.includes(notice.id))
+      );
+    };
+
+    checkNewNotices();
+  }, [pathname]);
 
   const handleClosePrompt = () => {
     const today = new Intl.DateTimeFormat("ja-JP", {
@@ -85,6 +89,7 @@ export default function HomePage() {
     })
       .format(new Date())
       .replace(/\//g, "-");
+
     localStorage.setItem(`hide_install_prompt_${today}`, "true");
     setShowInstallPrompt(false);
   };
@@ -110,7 +115,7 @@ export default function HomePage() {
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth="2"
-              d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+              d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.523 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.523-4.5 1.253"
             />
           </svg>
         </button>
@@ -125,7 +130,7 @@ export default function HomePage() {
           >
             {/* スライド切り替えボタン（左）：2枚目の時だけ表示 */}
             {currentSlide === 1 && (
-              <button 
+              <button
                 onClick={() => setCurrentSlide(0)}
                 className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/60 rounded-full hover:bg-white transition-all shadow-sm animate-in fade-in slide-in-from-right-2"
               >
@@ -135,7 +140,7 @@ export default function HomePage() {
 
             {/* スライド切り替えボタン（右）：1枚目の時だけ表示 */}
             {currentSlide === 0 && (
-              <button 
+              <button
                 onClick={() => setCurrentSlide(1)}
                 className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/60 rounded-full hover:bg-white transition-all shadow-sm animate-in fade-in slide-in-from-left-2"
               >
@@ -146,7 +151,9 @@ export default function HomePage() {
             <div className="flex-1 overflow-y-auto p-8">
               {currentSlide === 0 ? (
                 <div className="animate-in fade-in duration-500">
-                  <h2 className="text-lg italic text-[#B5A773] mb-2 tracking-widest text-center">Guide</h2>
+                  <h2 className="text-lg italic text-[#B5A773] mb-2 tracking-widest text-center">
+                    Guide
+                  </h2>
                   <p className="text-[11px] text-center mb-6 opacity-70">
                     ここはあなたが、あなたの本音を大切に扱うための<br />
                     パーソナルスペースです。
@@ -176,7 +183,9 @@ export default function HomePage() {
                     </section>
 
                     <section>
-                      <p className="font-bold text-[#B5A773] mb-1">Privacy & Data</p>
+                      <p className="font-bold text-[#B5A773] mb-1">
+                        Privacy & Data
+                      </p>
                       <div className="opacity-90 text-[11px] space-y-2 leading-relaxed">
                         <p>
                           大切な記録はあなたのデバイス内に保存されます。ブラウザの自動削除からデータを守るため<b>「ホーム画面に追加」</b>しての使用を推奨しています。
@@ -187,9 +196,9 @@ export default function HomePage() {
                 </div>
               ) : (
                 <div className="animate-in fade-in duration-500 flex flex-col items-center justify-center h-full">
-                  <img 
-                    src="/images/mpersonal.png" 
-                    alt="Manual" 
+                  <img
+                    src="/images/mpersonal.png"
+                    alt="Manual"
                     className="w-full h-auto rounded-2xl shadow-sm"
                   />
                 </div>
@@ -199,13 +208,13 @@ export default function HomePage() {
             <div className="p-8 pt-0">
               {/* インジケーター：クリックでも切り替え可能に */}
               <div className="flex justify-center gap-2 mb-6">
-                <button 
+                <button
                   onClick={() => setCurrentSlide(0)}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${currentSlide === 0 ? "bg-[#B5A773] w-6" : "bg-[#B5A773]/20 w-1.5"}`} 
+                  className={`h-1.5 rounded-full transition-all duration-300 ${currentSlide === 0 ? "bg-[#B5A773] w-6" : "bg-[#B5A773]/20 w-1.5"}`}
                 />
-                <button 
+                <button
                   onClick={() => setCurrentSlide(1)}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${currentSlide === 1 ? "bg-[#B5A773] w-6" : "bg-[#B5A773]/20 w-1.5"}`} 
+                  className={`h-1.5 rounded-full transition-all duration-300 ${currentSlide === 1 ? "bg-[#B5A773] w-6" : "bg-[#B5A773]/20 w-1.5"}`}
                 />
               </div>
 
@@ -217,32 +226,50 @@ export default function HomePage() {
               </button>
             </div>
           </div>
-          <div className="absolute inset-0 -z-10" onClick={() => setIsGuideOpen(false)}></div>
+          <div
+            className="absolute inset-0 -z-10"
+            onClick={() => setIsGuideOpen(false)}
+          ></div>
         </div>
       )}
 
       {/* HEADER */}
       <header className="w-full max-w-md text-center mt-12 mb-12">
-        {/* 個人記録バッジ（連続訪問数 & 通算訪問数） */}
+        {/* 個人記録バッジ（累計訪問数） */}
         <div className="inline-block px-4 py-1.5 bg-white/40 rounded-full text-[9px] tracking-[0.2em] mb-6 border border-white/30 shadow-sm">
-          STREAK: <span className="font-bold text-[#B5A773] mr-1">🔥 {streakDays}日目</span>
+          <span className="font-bold text-[#B5A773]">
+            HELLO × {totalVisits}
+          </span>
         </div>
         <h1 className="text-4xl italic mb-3">
-          m. <span className="text-[#B5A773] font-light">personal space</span>
+          <span className="text-[#B5A773]">m.</span>{" "}
+          <span className="text-[#5F6F7A] font-light">personal space</span>
         </h1>
-        <p className="text-[10px] tracking-[0.4em] opacity-60 uppercase">自分の本音を大切にするためのスペースです。</p>
+        <p className="text-[10px] tracking-[0.4em] opacity-60 uppercase">
+          自分の本音を大切にするためのスペースです。
+        </p>
       </header>
 
       {/* MAIN */}
       <main className="w-full max-w-xs space-y-4 mb-12 relative z-10">
         {/* 1番上：お知らせ（未読状態：枠線を強調） */}
         <Link href="/menu/notices" className="block group">
-          <div className={`relative w-full py-7 px-8 bg-white/45 rounded-[2.5rem] border shadow-sm flex justify-between items-center hover:bg-white/70 hover:-translate-y-[1px] transition-all cursor-pointer ${hasNewNotice ? "border-[#B5A773] shadow-[0_0_10px_rgba(181,167,115,0.3)]" : "border-white/40"}`}>
+          <div
+            className={`notice-card relative w-full py-7 px-8 bg-white/45 rounded-[2.5rem] border shadow-sm flex justify-between items-center hover:bg-white/70 hover:-translate-y-[1px] transition-all cursor-pointer ${
+              hasNewNotice
+                ? "notice-glow border-[#E8DDBB]"
+                : "border-white/40"
+            }`}
+          >
             <div className="text-left flex-1">
-              <span className="block text-xs font-bold text-[#B5A773] mb-1 uppercase tracking-wider">News</span>
+              <span className="block text-xs font-bold text-[#B5A773] mb-1 uppercase tracking-wider">
+                News
+              </span>
               <span className="text-[13px] opacity-80">お知らせ</span>
             </div>
-            <span className="opacity-30 group-hover:opacity-100 group-hover:translate-x-1 transition-all mr-1">→</span>
+            <span className="opacity-30 group-hover:opacity-100 group-hover:translate-x-1 transition-all mr-1">
+              →
+            </span>
           </div>
         </Link>
 
@@ -250,10 +277,16 @@ export default function HomePage() {
         <Link href="/diary" className="block group pb-2">
           <div className="w-full py-7 px-8 bg-[#5F6F7A] text-[#F2F0E9] rounded-[2.5rem] shadow-md flex justify-between items-center hover:bg-[#4a5761] hover:-translate-y-[1px] transition-all cursor-pointer">
             <div className="text-left flex-1">
-              <span className="block text-xs font-bold text-[#B5A773] mb-1 uppercase tracking-wider">Diary</span>
-              <span className="text-[13px] opacity-90">コンディション記録</span>
+              <span className="block text-xs font-bold text-[#B5A773] mb-1 uppercase tracking-wider">
+                Diary
+              </span>
+              <span className="text-[13px] opacity-90">
+                コンディション記録
+              </span>
             </div>
-            <span className="opacity-60 group-hover:opacity-100 group-hover:translate-x-1 transition-all">→</span>
+            <span className="opacity-60 group-hover:opacity-100 group-hover:translate-x-1 transition-all">
+              →
+            </span>
           </div>
         </Link>
 
@@ -261,13 +294,16 @@ export default function HomePage() {
         <Link href="/menu" className="block group">
           <div className="w-full py-7 px-8 bg-white/45 rounded-[2.5rem] border border-white/40 shadow-sm flex justify-between items-center hover:bg-white/70 hover:-translate-y-[1px] transition-all cursor-pointer">
             <div className="text-left flex-1">
-              <span className="block text-xs font-bold text-[#B5A773] mb-1 uppercase tracking-wider">Main Menu</span>
+              <span className="block text-xs font-bold text-[#B5A773] mb-1 uppercase tracking-wider">
+                Main Menu
+              </span>
               <span className="text-[13px] opacity-80">メインメニュー</span>
             </div>
-            <span className="opacity-30 group-hover:opacity-100 group-hover:translate-x-1 transition-all">→</span>
+            <span className="opacity-30 group-hover:opacity-100 group-hover:translate-x-1 transition-all">
+              →
+            </span>
           </div>
         </Link>
-
       </main>
 
       {/* FOOTER */}
@@ -276,7 +312,10 @@ export default function HomePage() {
           <Link href="/about" className="hover:text-[#B5A773] transition-colors">
             作者情報
           </Link>
-          <Link href="/contact" className="hover:text-[#B5A773] transition-colors">
+          <Link
+            href="/contact"
+            className="hover:text-[#B5A773] transition-colors"
+          >
             お問い合わせ
           </Link>
           <Link href="/terms" className="hover:text-[#B5A773] transition-colors">
@@ -317,8 +356,16 @@ export default function HomePage() {
                   共有ボタンから「ホーム画面に追加」
                 </p>
               </div>
-              <button onClick={handleClosePrompt} className="text-white/40 hover:text-white p-1">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <button
+                onClick={handleClosePrompt}
+                className="text-white/40 hover:text-white p-1"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -331,6 +378,26 @@ export default function HomePage() {
           </div>
         </div>
       )}
+
+      <style jsx global>{`
+        .notice-glow {
+          animation: notice-border-glow 3.5s ease-in-out infinite;
+        }
+
+        @keyframes notice-border-glow {
+          0%, 100% {
+            border-color: rgba(232, 221, 187, 0.45);
+            box-shadow: 0 0 3px rgba(255, 255, 255, 0.15);
+          }
+
+          50% {
+            border-color: rgba(255, 252, 239, 1);
+            box-shadow:
+              0 0 5px rgba(255, 255, 255, 0.8),
+              0 0 12px rgba(232, 221, 187, 0.35);
+          }
+        }
+      `}</style>
     </div>
   );
 }
