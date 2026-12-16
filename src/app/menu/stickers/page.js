@@ -1,37 +1,15 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Smile } from "lucide-react";
 import Image from "next/image";
+import { stickers } from "@/data/stickers";
 
 export default function LineStickersPage() {
   // 確認済みのスタンプIDを保持するステート
   const [viewedIds, setViewedIds] = useState([]);
-
-  const stickers = [
-    {
-      id: "sticker3", // ロジック用に識別子を追加
-      title: "もっちりとした人 第３弾",
-      url: "https://store.line.me/stickershop/product/33714167/ja",
-      image: "/images/sticker3.png",
-      isNew: true
-    },
-    {
-      id: "sticker2",
-      title: "もっちりとした人 第２弾",
-      url: "https://store.line.me/stickershop/product/27267753/ja",
-      image: "/images/sticker2.png",
-      isNew: false
-    },
-    {
-      id: "sticker1",
-      title: "もっちりとした人 第１弾",
-      url: "https://store.line.me/stickershop/product/27257978/ja",
-      image: "/images/sticker1.png",
-      isNew: false
-    }
-  ];
 
   // ローカルストレージから確認済みデータを復元
   useEffect(() => {
@@ -78,13 +56,13 @@ export default function LineStickersPage() {
               href={sticker.url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => handleStickerClick(sticker.id)} // クリックイベントをアタッチ
+              onClick={() => handleStickerClick(sticker.id)}
               className="block bg-white/40 border border-white/30 rounded-[2rem] overflow-hidden hover:bg-white/60 transition-all shadow-sm group"
             >
 
               {/* IMAGE - 背景を bg-white に変更 */}
               <div className="aspect-video bg-white flex items-center justify-center p-6 relative">
-                
+
                 {/* 元々isNewがtrue、かつまだクリックされていない場合のみNEWを表示 */}
                 {sticker.isNew && !viewedIds.includes(sticker.id) && (
                   <span className="absolute top-4 right-4 bg-[#A89D78] text-white text-[8px] px-2 py-0.5 rounded font-bold tracking-widest">
@@ -104,7 +82,7 @@ export default function LineStickersPage() {
 
               {/* TEXT */}
               <div className="p-5 flex items-center justify-between border-t border-white/20">
-                
+
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-white/60 rounded-xl text-[#A89D78]">
                     <Smile size={16} />

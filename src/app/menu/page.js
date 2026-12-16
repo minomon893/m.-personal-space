@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -8,9 +9,11 @@ import {
   User,
   BookOpen,
 } from "lucide-react";
+import { stickers } from "@/data/stickers";
 
 export default function MenuPage() {
   const [hasNewNotice, setHasNewNotice] = useState(false);
+  const [hasNewSticker, setHasNewSticker] = useState(false);
 
   useEffect(() => {
     const checkNewNotices = async () => {
@@ -19,13 +22,16 @@ export default function MenuPage() {
         if (!res.ok) return;
 
         const data = await res.json();
+
         if (Array.isArray(data)) {
           const readNotices = JSON.parse(
             localStorage.getItem("metacog_read_notices") || "[]"
           );
+
           const hasUnread = data.some(
             (notice) => !readNotices.includes(notice.id)
           );
+
           setHasNewNotice(hasUnread);
         }
       } catch (e) {
@@ -33,7 +39,25 @@ export default function MenuPage() {
       }
     };
 
+    const checkNewStickers = () => {
+      try {
+        const viewedIds = JSON.parse(
+          localStorage.getItem("viewed_line_stickers") || "[]"
+        );
+
+        const hasUnread = stickers.some(
+          (sticker) =>
+            sticker.isNew && !viewedIds.includes(sticker.id)
+        );
+
+        setHasNewSticker(hasUnread);
+      } catch (e) {
+        setHasNewSticker(false);
+      }
+    };
+
     checkNewNotices();
+    checkNewStickers();
   }, []);
 
   return (
@@ -104,10 +128,14 @@ export default function MenuPage() {
                 <MenuButton title="Free a poem" subtitle="今日のおまもり" />
               </Link>
               <Link href="/menu/ezine">
-                <MenuButton title="Ezine" subtitle="手作り小冊子"  />
+                <MenuButton title="Ezine" subtitle="手作り小冊子" />
               </Link>
               <Link href="/menu/stickers">
-                <MenuButton title="LINE Stamp" subtitle="もっちりとした人シリーズ" />
+                <MenuButton
+                  title="LINE Stamp"
+                  subtitle="もっちりとした人シリーズ"
+                  isNew={hasNewSticker}
+                />
               </Link>
             </div>
           </section>
@@ -116,7 +144,7 @@ export default function MenuPage() {
         <footer className="mt-28 mb-12 text-center text-white/20 text-[9px] tracking-[0.4em] uppercase">
           <Link href="/admin" className="hover:text-white transition-colors">
             &copy; 2026 m.
-          </Link> 
+          </Link>
           <span> personal space</span>
         </footer>
       </div>
@@ -124,9 +152,21 @@ export default function MenuPage() {
   );
 }
 
-function MenuButton({ title, subtitle, isSmall = false, highlight = false }) {
+function MenuButton({
+  title,
+  subtitle,
+  isSmall = false,
+  highlight = false,
+  isNew = false,
+}) {
   return (
     <div className={`w-full ${isSmall ? "py-4" : "py-6"} px-7 border rounded-2xl transition-all duration-300 text-left relative overflow-hidden shadow-sm shadow-black/[0.01] bg-white/60 border-white/40 hover:bg-white/80 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]`}>
+      {isNew && (
+        <span className="absolute top-3 right-4 bg-[#A89D78] text-white text-[8px] px-2 py-0.5 rounded font-bold tracking-widest">
+          NEW
+        </span>
+      )}
+
       <div className="flex justify-between items-center">
         <div>
           <span className={`${isSmall ? "text-xs" : "text-[15px]"} font-bold block mb-0.5 tracking-wide`}>
