@@ -91,9 +91,6 @@ export default function MenuPage() {
               <Link href="/menu/bingo">
                 <MenuButton title="日々ンゴ" subtitle="ちゃっかりしっかりご褒美を" />
               </Link>
-              <Link href="/menu/nottodolist">
-                <MenuButton title="Not to do list" subtitle="嫌な気持ちの駆け込み寺" />
-              </Link>
               <Link href="/menu/support">
                 <MenuButton title="福祉サービス案内" subtitle="緊急・DV・生活困窮の窓口" />
               </Link>

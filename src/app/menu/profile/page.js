@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
@@ -124,8 +125,17 @@ export default function HighContrastProfilePage() {
     setData({ ...data, hexagon: newHex });
   };
 
-  const selfPlaceholders = ["自立している", "やさしい", "かわいい、など"];
-  const currentPlaceholders = ["自分でお金を稼いでいる", "人の気持ちを想像する", "好きな服を見るとテンションが上がる、など"];
+  const selfPlaceholders = [
+    "ちょっと抜けているところ",
+    "変なところで頑固なところ",
+    "好きなものに一直線なところ"
+  ];
+
+  const currentPlaceholders = [
+    "将来のことを考えすぎる",
+    "人に気を遣いすぎる",
+    "自分に厳しくなりがち"
+  ];
 
   return (
     <div className="min-h-screen bg-[#E5E2DA] p-2 md:p-4 text-[#222222] font-sans antialiased overflow-x-hidden">
@@ -280,7 +290,7 @@ export default function HighContrastProfilePage() {
                 />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mt-12">
                   <RankingSection 
-                    title="なりたい自分" 
+                    title="自分の憎めないとこ" 
                     icon={<Heart size={16} className="text-[#EF4444]" />} 
                     type="self" 
                     items={data.eval.self} 
@@ -289,7 +299,7 @@ export default function HighContrastProfilePage() {
                     isEditing={isEditing} 
                   />
                   <RankingSection 
-                    title="今の自分との共通点" 
+                    title="抱えがちな悩み" 
                     icon={<Target size={16} className="text-[#3B82F6]" />} 
                     type="others" 
                     items={data.eval.others} 
@@ -356,22 +366,43 @@ function Section({ title, en, jp, children }) {
   );
 }
 
+
 function RankingSection({ title, icon, type, items, placeholders, onUpdate, isEditing }) {
+  
+const rankings = [
+  { number: "1", color: "text-[#D8C58A]" },
+  { number: "2", color: "text-[#C4C9CE]" },
+  { number: "3", color: "text-[#C99A7A]" }
+];
+
+
   return (
     <div className="w-full">
-      <p className="text-[12px] font-black mb-4 uppercase flex items-center gap-2">{icon} {title}</p>
-      <div className="space-y-3">
+      <p className="text-[12px] font-black mb-4 uppercase flex items-center gap-2">
+        {icon} {title}
+      </p>
+
+      <div className="space-y-2">
         {items.map((val, i) => (
-          <div key={i} className="flex items-center gap-4 bg-[#F5F5F5] p-4 rounded-xl border border-[#22222205]">
+          <div
+            key={i}
+            className="flex items-center gap-3 bg-[#F5F5F5] px-3 py-3 rounded-xl border border-[#22222205]"
+          >
+            <span className={`w-5 shrink-0 text-center text-[12px] font-black ${rankings[i].color}`}>
+              {rankings[i].number}
+            </span>
+
             {isEditing ? (
-              <input 
-                className="flex-1 bg-transparent border-b border-[#2222221A] text-[14px] font-black outline-none focus:border-[#222222] pb-1 placeholder:text-[#22222233]" 
-                value={val} 
-                onChange={e => onUpdate(type, i, e.target.value)} 
-                placeholder={placeholders[i] || `項目 ${i+1}`}
+              <input
+                className="flex-1 min-w-0 bg-transparent border-b border-[#2222221A] text-[13px] font-bold outline-none focus:border-[#222222] pb-1 placeholder:text-[#22222233]"
+                value={val}
+                onChange={e => onUpdate(type, i, e.target.value)}
+                placeholder={placeholders[i] || `項目 ${i + 1}`}
               />
             ) : (
-              <span className="text-[14px] font-black">{val || "---"}</span>
+              <span className="text-[13px] font-bold break-words">
+                {val || "---"}
+              </span>
             )}
           </div>
         ))}
@@ -379,6 +410,7 @@ function RankingSection({ title, icon, type, items, placeholders, onUpdate, isEd
     </div>
   );
 }
+
 
 function RadarChart({ data }) {
   const size = 300;
