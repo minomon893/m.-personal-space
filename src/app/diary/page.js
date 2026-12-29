@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -10,8 +11,8 @@ export default function DiaryPage() {
   const [text, setText] = useState("");
   const [showLogs, setShowLogs] = useState(false);
 
-  // グラフ制御 ('weekly' | 'monthly' | 'yearly' | null)
-  const [graphPeriod, setGraphPeriod] = useState(null); 
+  // グラフ制御 ('monthly' | 'yearly' | null)
+  const [graphPeriod, setGraphPeriod] = useState(null);
   const [viewDate, setViewDate] = useState(new Date());
 
   // 画像ポップアップ用
@@ -83,37 +84,10 @@ export default function DiaryPage() {
   };
 
   /**
-   * グラフデータの計算（Weekly / Monthly / Yearly）
+   * グラフデータの計算（Monthly / Yearly）
    */
   const graphData = useMemo(() => {
     if (!graphPeriod) return [];
-
-    // 【Weekly】週間（日別）グラフ
-    if (graphPeriod === "weekly") {
-      const startDate = new Date(viewDate);
-      const dayOfWeek = startDate.getDay();
-      startDate.setDate(startDate.getDate() - dayOfWeek);
-      startDate.setHours(0, 0, 0, 0);
-
-      return Array.from({ length: 7 }, (_, i) => {
-        const targetDate = new Date(startDate);
-        targetDate.setDate(startDate.getDate() + i);
-
-        const year = targetDate.getFullYear();
-        const month = targetDate.getMonth();
-        const day = targetDate.getDate();
-        const targetKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-
-        const dayLogs = logs.filter(l => {
-          const d = new Date(l.id);
-          const logKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-          return logKey === targetKey;
-        });
-
-        const avg = dayLogs.length ? dayLogs.reduce((sum, log) => sum + log.score, 0) / dayLogs.length : 0;
-        return { label: `${day}`, score: avg, hasData: dayLogs.length > 0, dateKey: targetKey };
-      });
-    }
 
     // 【Monthly】月間（日別）グラフ
     if (graphPeriod === "monthly") {
@@ -141,18 +115,18 @@ export default function DiaryPage() {
       const year = viewDate.getFullYear();
 
       return Array.from({ length: 12 }, (_, i) => {
-        const monthIndex = i; // 0 ~ 11
+        const monthIndex = i;
         const monthLogs = logs.filter(l => {
           const d = new Date(l.id);
           return d.getFullYear() === year && d.getMonth() === monthIndex;
         });
 
         const avg = monthLogs.length ? monthLogs.reduce((sum, log) => sum + log.score, 0) / monthLogs.length : 0;
-        return { 
-          label: `${monthIndex + 1}月`, 
-          score: avg, 
-          hasData: monthLogs.length > 0, 
-          dateKey: `${year}-${String(monthIndex + 1).padStart(2, '0')}` 
+        return {
+          label: `${monthIndex + 1}月`,
+          score: avg,
+          hasData: monthLogs.length > 0,
+          dateKey: `${year}-${String(monthIndex + 1).padStart(2, '0')}`
         };
       });
     }
@@ -160,10 +134,9 @@ export default function DiaryPage() {
     return [];
   }, [logs, graphPeriod, viewDate]);
 
-  // 期間移動（週単位 / 月単位 / 年単位）
+  // 期間移動（月単位 / 年単位）
   const movePeriod = (step) => {
     const next = new Date(viewDate);
-    if (graphPeriod === "weekly") next.setDate(next.getDate() + step * 7);
     if (graphPeriod === "monthly") next.setMonth(next.getMonth() + step);
     if (graphPeriod === "yearly") next.setFullYear(next.getFullYear() + step);
     setViewDate(next);
@@ -174,7 +147,7 @@ export default function DiaryPage() {
     const now = new Date();
     const newLog = {
       id: Date.now(),
-      date: now.toLocaleDateString("ja-JP"), 
+      date: now.toLocaleDateString("ja-JP"),
       time: now.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }),
       score: percentage,
       comment: text.trim(),
@@ -195,10 +168,10 @@ export default function DiaryPage() {
     setShowLogs(true);
 
     setTimeout(() => {
-      // Weekly / Monthlyの場合は日付一致、Yearlyの場合は年月一致でスクロール
+      // Monthlyの場合は日付一致、Yearlyの場合は年月一致でスクロール
       const targetLog = logs.find(l => {
         const d = new Date(l.id);
-        if (graphPeriod === "weekly" || graphPeriod === "monthly") {
+        if (graphPeriod === "monthly") {
           const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
           return key === data.dateKey;
         } else {
@@ -234,7 +207,7 @@ export default function DiaryPage() {
             <div className="h-[1px] w-12 bg-[#4F5F6A] opacity-20 mt-2" />
           </div>
 
-          <button 
+          <button
             onClick={() => setShowDiaryImage(true)}
             className="p-3 bg-white/60 rounded-2xl border border-white shadow-sm hover:bg-white transition-colors hover:scale-105 active:scale-95"
           >
@@ -242,21 +215,13 @@ export default function DiaryPage() {
           </button>
         </header>
 
-        {/* STATS BUTTONS (WEEKLY, MONTHLY & YEARLY) */}
-        <div className="grid grid-cols-3 gap-4 mb-6">
-          <button
-            onClick={() => { setGraphPeriod(graphPeriod === "weekly" ? null : "weekly"); setViewDate(new Date()); }}
-            className={`p-5 rounded-3xl border transition-all ${graphPeriod === "weekly" ? "bg-[#B5A773] border-[#B5A773] text-white shadow-md scale-[1.02]" : "bg-white/60 border-white/40"}`}
-          >
-            <p className={`text-[9px] uppercase tracking-widest mb-1 font-bold ${graphPeriod === "weekly" ? "text-white/70" : "opacity-50"}`}>Weekly (7D)</p>
-            <span className="text-2xl font-light">{getAverage(7)}%</span>
-          </button>
-
+        {/* STATS BUTTONS (MONTHLY & YEARLY) */}
+        <div className="grid grid-cols-2 gap-4 mb-6">
           <button
             onClick={() => { setGraphPeriod(graphPeriod === "monthly" ? null : "monthly"); setViewDate(new Date()); }}
             className={`p-5 rounded-3xl border transition-all ${graphPeriod === "monthly" ? "bg-[#B5A773] border-[#B5A773] text-white shadow-md scale-[1.02]" : "bg-white/60 border-white/40"}`}
           >
-            <p className={`text-[9px] uppercase tracking-widest mb-1 font-bold ${graphPeriod === "monthly" ? "text-white/70" : "opacity-50"}`}>Monthly (30D)</p>
+            <p className={`text-[9px] uppercase tracking-widest mb-1 font-bold ${graphPeriod === "monthly" ? "text-white/70" : "opacity-50"}`}>Monthly </p>
             <span className="text-2xl font-light">{getAverage(30)}%</span>
           </button>
 
@@ -264,7 +229,7 @@ export default function DiaryPage() {
             onClick={() => { setGraphPeriod(graphPeriod === "yearly" ? null : "yearly"); setViewDate(new Date()); }}
             className={`p-5 rounded-3xl border transition-all ${graphPeriod === "yearly" ? "bg-[#B5A773] border-[#B5A773] text-white shadow-md scale-[1.02]" : "bg-white/60 border-white/40"}`}
           >
-            <p className={`text-[9px] uppercase tracking-widest mb-1 font-bold ${graphPeriod === "yearly" ? "text-white/70" : "opacity-50"}`}>Yearly (365D)</p>
+            <p className={`text-[9px] uppercase tracking-widest mb-1 font-bold ${graphPeriod === "yearly" ? "text-white/70" : "opacity-50"}`}>Yearly </p>
             <span className="text-2xl font-light">{getAverage(365)}%</span>
           </button>
         </div>
@@ -276,15 +241,7 @@ export default function DiaryPage() {
               <button onClick={() => movePeriod(-1)} className="p-2 hover:bg-black/5 rounded-full transition-colors"><ChevronLeft size={18} /></button>
               <div className="text-center">
                 <p className="text-[11px] font-bold tracking-[0.1em] text-[#4F5F6A]">
-                  {graphPeriod === "weekly"
-                    ? (() => {
-                        const startDate = new Date(viewDate);
-                        startDate.setDate(startDate.getDate() - startDate.getDay());
-                        const endDate = new Date(startDate);
-                        endDate.setDate(startDate.getDate() + 6);
-                        return `${startDate.getFullYear()}.${startDate.getMonth() + 1}.${startDate.getDate()} - ${endDate.getFullYear()}.${endDate.getMonth() + 1}.${endDate.getDate()}`;
-                      })()
-                    : graphPeriod === "monthly" 
+                  {graphPeriod === "monthly"
                     ? `${viewDate.getFullYear()}年 ${viewDate.getMonth() + 1}月`
                     : `${viewDate.getFullYear()}年`}
                 </p>
@@ -294,17 +251,17 @@ export default function DiaryPage() {
 
             <div className="flex items-end justify-between h-32 gap-[2px] px-1">
               {graphData.map((data, i) => (
-                <div 
-                  key={i} 
+                <div
+                  key={i}
                   className={`flex-1 flex flex-col items-center h-full group ${data.hasData ? "cursor-pointer" : ""}`}
                   onClick={() => handleBarClick(data)}
                 >
                   <div className="relative w-full h-full flex items-end">
-                    <div 
+                    <div
                       style={{ height: data.hasData ? `${data.score}%` : '4%' }}
                       className={`w-full rounded-full transition-all duration-700 ease-out ${
-                        data.hasData 
-                          ? 'bg-[#B5A773]' 
+                        data.hasData
+                          ? 'bg-[#B5A773]'
                           : 'bg-black/5'
                       } ${data.hasData ? "group-hover:opacity-80" : ""}`}
                     />
@@ -363,8 +320,8 @@ export default function DiaryPage() {
         {showLogs && (
           <div className="mt-4 space-y-3 pb-2 animate-in slide-in-from-bottom-4 duration-500">
             {logs.map((log) => (
-              <div 
-                key={log.id} 
+              <div
+                key={log.id}
                 id={`log-${log.id}`}
                 ref={(el) => (logRefs.current[log.date] = el)}
                 className="p-6 rounded-[2rem] bg-white/40 border border-white flex justify-between items-center shadow-sm transition-all duration-300"
@@ -383,7 +340,7 @@ export default function DiaryPage() {
 
         {/* BACKUP CONTROLS */}
         <div className="mt-12 mb-20 flex justify-center gap-8 border-t border-[#4F5F6A]/10 pt-8">
-          <button 
+          <button
             onClick={exportData}
             className="flex items-center gap-2 text-[9px] font-bold tracking-widest text-[#4F5F6A] opacity-40 hover:opacity-100 transition-opacity"
           >
@@ -399,20 +356,20 @@ export default function DiaryPage() {
 
       {/* --- 画像ポップアップオーバーレイ --- */}
       {showDiaryImage && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-8 animate-in fade-in duration-300"
           onClick={() => setShowDiaryImage(false)}
         >
-          <div 
+          <div
             className="relative max-w-lg w-full bg-white rounded-[3rem] p-4 shadow-2xl animate-in zoom-in-95 duration-300"
             onClick={(e) => e.stopPropagation()}
           >
-            <img 
-              src="/images/diary.png" 
-              alt="Diary Reference" 
+            <img
+              src="/images/diary.png"
+              alt="Diary Reference"
               className="w-full h-auto rounded-[2.5rem] block"
             />
-            <button 
+            <button
               onClick={() => setShowDiaryImage(false)}
               className="absolute -top-2 -right-2 w-10 h-10 bg-[#4F5F6A] text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
             >
