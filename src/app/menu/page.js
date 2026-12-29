@@ -89,10 +89,7 @@ export default function MenuPage() {
                 <MenuButton title="やわらかことぼっとくん" subtitle="コミュニケーション革命" />
               </Link>
               <Link href="/menu/bingo">
-                <MenuButton title="日々ンゴ" subtitle="ちゃっかりしっかりご褒美を" />
-              </Link>
-              <Link href="/menu/support">
-                <MenuButton title="福祉サービス案内" subtitle="緊急・DV・生活困窮の窓口" />
+                <MenuButton title="日々ンゴ" subtitle="小さなご褒美大切に" />
               </Link>
             </div>
           </section>
@@ -107,7 +104,7 @@ export default function MenuPage() {
                 <MenuButton title="プロフィール帳" subtitle="アイスブレイクにも是非" />
               </Link>
               <Link href="/menu/metacognition">
-                <MenuButton title="メタ認知ラボ" subtitle="ハートは友達" />
+                <MenuButton title="メタ認知ラボ" subtitle="君の相棒を決めよう" />
               </Link>
               <Link href="/menu/external">
                 <MenuButton title="外部ソース" subtitle="MBTI / 適職診断 / 4ぴた / つらチェック / セクシュアリティ診断" />
