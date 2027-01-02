@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   BookOpen,
@@ -35,10 +35,8 @@ const BINGO_EMOJIS = {
 
 const BINGO_MESSAGES = ["いい感じです。", "一列そろいましたね。", "いい調子です。"];
 
-// 文字数に応じてフォントサイズを調整
 const getCellFontSize = (text) => {
   const length = text.length;
-
   if (length <= 10) return "text-[11px]";
   if (length <= 20) return "text-[10px]";
   if (length <= 30) return "text-[9px]";
@@ -76,9 +74,6 @@ export default function BingoPage() {
   const [lockoutTime, setLockoutTime] = useState(null);
   const [timeLeft, setTimeLeft] = useState("");
 
-  // 並び替え用：番号ではなくビンゴIDで管理
-  const [draggingId, setDraggingId] = useState(null);
-
   const canSave = useMemo(() => {
     return newTitle.trim().length > 0 && newGrid.every(v => v.trim().length > 0);
   }, [newTitle, newGrid]);
@@ -91,25 +86,8 @@ export default function BingoPage() {
 
     const savedBingos = JSON.parse(localStorage.getItem("user-bingos") || "[]");
     const savedFavs = JSON.parse(localStorage.getItem("bingo-favorites") || "[]");
-    const savedOrder = JSON.parse(localStorage.getItem("bingo-order") || "[]");
 
-    const allBingos = [...OFFICIAL_BINGOS, ...savedBingos];
-
-    // 保存済みの並び順を復元
-    if (savedOrder.length > 0) {
-      allBingos.sort((a, b) => {
-        const indexA = savedOrder.indexOf(a.id);
-        const indexB = savedOrder.indexOf(b.id);
-
-        if (indexA === -1 && indexB === -1) return 0;
-        if (indexA === -1) return 1;
-        if (indexB === -1) return -1;
-
-        return indexA - indexB;
-      });
-    }
-
-    setBingos(allBingos);
+    setBingos([...OFFICIAL_BINGOS, ...savedBingos]);
     setFavorites(savedFavs);
   }, []);
 
@@ -221,12 +199,14 @@ export default function BingoPage() {
 
     setBingos(updated);
     localStorage.setItem("user-bingos", JSON.stringify(updated.filter(b => !b.is_official)));
-    localStorage.setItem("bingo-order", JSON.stringify(updated.map(b => b.id)));
+
+    if (!editingId) {
+      setSelectedIdx(updated.length - 1);
+    }
 
     resetForm();
   };
 
-  // 削除確認後に実行する関数
   const handleDeleteBingo = () => {
     if (isOfficial || !currentBingo) return;
 
@@ -234,7 +214,6 @@ export default function BingoPage() {
 
     setBingos(updated);
     localStorage.setItem("user-bingos", JSON.stringify(updated.filter(b => !b.is_official)));
-    localStorage.setItem("bingo-order", JSON.stringify(updated.map(b => b.id)));
 
     localStorage.removeItem(`progress-${currentBingo.id}`);
     localStorage.removeItem(`lock-${currentBingo.id}`);
@@ -258,62 +237,6 @@ export default function BingoPage() {
     setNewGrid(next);
 
     if (activeInputIdx < 8) setActiveInputIdx(activeInputIdx + 1);
-  };
-
-  // ビンゴの並び替え
-  const handleDragStart = (e, bingoId) => {
-    setDraggingId(bingoId);
-
-    // コピーではなく移動として扱う
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", bingoId);
-  };
-
-  const handleDragOver = (e) => {
-    e.preventDefault();
-
-    // ドラッグ中のプラスアイコンを防ぐ
-    if (e.dataTransfer) {
-      e.dataTransfer.dropEffect = "move";
-    }
-  };
-
-  const handleDrop = (e, targetId) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    const sourceId = e.dataTransfer.getData("text/plain") || draggingId;
-
-    if (!sourceId || sourceId === targetId) {
-      setDraggingId(null);
-      return;
-    }
-
-    const sourceIndex = bingos.findIndex(b => b.id === sourceId);
-    const targetIndex = bingos.findIndex(b => b.id === targetId);
-
-    if (sourceIndex === -1 || targetIndex === -1) {
-      setDraggingId(null);
-      return;
-    }
-
-    const updated = [...bingos];
-    const [movedItem] = updated.splice(sourceIndex, 1);
-    updated.splice(targetIndex, 0, movedItem);
-
-    setBingos(updated);
-
-    // 並び替え前に選択していたビンゴを維持
-    const selectedId = currentBingo?.id;
-    const newSelectedIndex = updated.findIndex(b => b.id === selectedId);
-
-    if (newSelectedIndex !== -1) {
-      setSelectedIdx(newSelectedIndex);
-    }
-
-    localStorage.setItem("bingo-order", JSON.stringify(updated.map(b => b.id)));
-
-    setDraggingId(null);
   };
 
   const currentEmojis = useMemo(
@@ -346,26 +269,21 @@ export default function BingoPage() {
         </button>
       </div>
 
-      <div className="w-full z-40 pt-4 pb-4 px-6 text-center">
+      <div className="w-full z-40 pt-4 pb-4 px-4 text-center">
         <h1 className="w-full text-center text-xl font-light tracking-[0.4em] opacity-80 mb-6" style={{ color: theme.text }}>
           日々ンゴ
         </h1>
 
-        <div className="flex justify-center gap-3 overflow-x-auto no-scrollbar pb-2 snap-x max-w-md mx-auto">
+        <div className="flex justify-start gap-3 overflow-x-auto no-scrollbar pb-2 snap-x max-w-md mx-auto px-2 w-full">
           {bingos.map((b, i) => (
             <motion.button
               key={b.id}
-              draggable
-              onDragStart={(e) => handleDragStart(e, b.id)}
-              onDragOver={handleDragOver}
-              onDrop={(e) => handleDrop(e, b.id)}
-              onDragEnd={() => setDraggingId(null)}
               onClick={() => setSelectedIdx(i)}
-              className={`min-w-[110px] px-4 py-2.5 rounded-2xl border transition-all duration-500 snap-center text-center cursor-grab active:cursor-grabbing ${
+              className={`shrink-0 min-w-[110px] px-4 py-2.5 rounded-2xl border transition-all duration-500 snap-center text-center ${
                 selectedIdx === i
                   ? "bg-white shadow-lg border-white scale-105"
                   : "bg-white/20 border-transparent opacity-40 scale-95"
-              } ${draggingId === b.id ? "opacity-30" : ""}`}
+              }`}
             >
               <p className="text-[10px] font-bold truncate opacity-80" style={{ color: theme.text }}>
                 {b.title}
@@ -373,9 +291,6 @@ export default function BingoPage() {
             </motion.button>
           ))}
         </div>
-        <p className="text-[9px] text-stone-400 mt-1 tracking-widest">
-          タブをドラッグして並び替えできます
-        </p>
       </div>
 
       <div className="flex-1 w-full max-w-sm px-6 pt-4 pb-20 z-10 flex flex-col items-center justify-center">
@@ -388,7 +303,6 @@ export default function BingoPage() {
               exit={{ opacity: 0, scale: 1.05 }}
               className="w-full aspect-square grid grid-cols-3 grid-rows-3 gap-4 relative"
             >
-
               {lockoutTime && lockoutTime > Date.now() && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-stone-900/40 backdrop-blur-sm">
                   <motion.div
@@ -677,7 +591,6 @@ export default function BingoPage() {
         )}
       </AnimatePresence>
 
-      {/* DELETE CONFIRMATION */}
       <AnimatePresence>
         {showDeleteConfirm && (
           <motion.div
@@ -752,28 +665,28 @@ export default function BingoPage() {
               />
 
               <button
-  disabled={!rewardText.trim()}
-  onClick={() => {
-    const trimmedReward = rewardText.trim();
-    setShowReward(false);
-    setSavedReward(trimmedReward);
-    setRewardText("");
+                disabled={!rewardText.trim()}
+                onClick={() => {
+                  const trimmedReward = rewardText.trim();
+                  setShowReward(false);
+                  setSavedReward(trimmedReward);
+                  setRewardText("");
 
-    localStorage.setItem(`reward-${currentBingo.id}`, trimmedReward);
-    localStorage.removeItem(`progress-${currentBingo.id}`);
-    setProgress(Array(9).fill(false));
+                  localStorage.setItem(`reward-${currentBingo.id}`, trimmedReward);
+                  localStorage.removeItem(`progress-${currentBingo.id}`);
+                  setProgress(Array(9).fill(false));
 
-    const unlockAt = Date.now() + 24 * 60 * 60 * 1000;
-    localStorage.setItem(`lock-${currentBingo.id}`, unlockAt.toString());
-    setLockoutTime(unlockAt);
-  }}
-  className="w-full py-4 rounded-2xl text-white text-[12px] font-bold shadow-lg transition-all disabled:opacity-100 disabled:cursor-not-allowed"
-  style={{
-    backgroundColor: rewardText.trim() ? theme.accent : "#E5E7EB"
-  }}
->
-  入力を完了する
-</button>
+                  const unlockAt = Date.now() + 24 * 60 * 60 * 1000;
+                  localStorage.setItem(`lock-${currentBingo.id}`, unlockAt.toString());
+                  setLockoutTime(unlockAt);
+                }}
+                className="w-full py-4 rounded-2xl text-white text-[12px] font-bold shadow-lg transition-all disabled:opacity-100 disabled:cursor-not-allowed"
+                style={{
+                  backgroundColor: rewardText.trim() ? theme.accent : "#E5E7EB"
+                }}
+              >
+                入力を完了する
+              </button>
             </motion.div>
           </div>
         )}

@@ -64,7 +64,7 @@ export default function MetacognitionPortal() {
         {/* ナビゲーション */}
         <div className="flex justify-between items-center mb-8">
           <Link href="/menu" className="text-[11px] font-bold opacity-50 flex items-center gap-2 uppercase tracking-widest hover:opacity-100 transition-all">
-            <ArrowLeft size={12}/> Back
+            <ArrowLeft size={12}/> Back to Menu
           </Link>
         </div>
 
@@ -72,7 +72,7 @@ export default function MetacognitionPortal() {
         <div className="flex flex-col items-center gap-2 mb-10 text-center">
           <Rocket size={24} className="text-[#627D98]" />
           <h1 className="text-lg font-bold tracking-[0.2em] uppercase italic text-[#243B53]">Metacognition Lab</h1>
-          <p className="text-[9px] font-bold opacity-40 tracking-[0.3em]">メタ認知トリガー開発部（個人ノート）</p>
+          <p className="text-[9px] font-bold opacity-40 tracking-[0.3em]">メタ認知トリガー開発部</p>
         </div>
 
         {/* 活動内容解説 */}
